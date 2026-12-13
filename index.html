@@ -1,0 +1,171 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شلال - قسم الصور</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  color: #172554;
+}
+
+.container {
+  max-width: 430px;
+  margin: 45px auto;
+  padding: 20px;
+}
+
+.card {
+  background: white;
+  padding: 28px 20px;
+  border-radius: 22px;
+  text-align: center;
+  box-shadow: 0 8px 30px #00000010;
+}
+
+.logo {
+  font-size: 42px;
+  margin-bottom: 10px;
+}
+
+h2 {
+  margin: 8px 0;
+  color: #123b75;
+}
+
+.subtitle {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+button {
+  width: 100%;
+  border: 0;
+  padding: 16px;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: bold;
+  margin-top: 15px;
+  cursor: pointer;
+}
+
+.start {
+  background: #1264d8;
+  color: white;
+}
+
+.send {
+  background: #159653;
+  color: white;
+}
+
+#status {
+  margin-top: 20px;
+  padding: 15px;
+  border-radius: 12px;
+  background: #eff6ff;
+  line-height: 1.8;
+  font-size: 14px;
+}
+
+.hidden { display: none; }
+</style>
+</head>
+
+<body>
+<div class="container">
+  <div class="card">
+
+    <div class="logo">📸</div>
+
+    <h2>شلال</h2>
+    <h3>قسم التدقيق – الصور</h3>
+
+    <p class="subtitle">
+      نظام إرسال النسخ الاحتياطية لصور المحل
+    </p>
+
+    <button class="start" id="start">
+      بدء العملية
+    </button>
+
+    <div id="status" class="hidden"></div>
+
+    <button class="send hidden" id="send">
+      موافقة وإرسال
+    </button>
+
+  </div>
+</div>
+
+<script>
+let selectedFiles = [];
+
+const start = document.getElementById("start");
+const statusBox = document.getElementById("status");
+const send = document.getElementById("send");
+
+start.onclick = async () => {
+  if (!window.showDirectoryPicker) {
+    statusBox.classList.remove("hidden");
+    statusBox.textContent =
+      "هذا المتصفح لا يدعم اختيار المجلد. جرّب Chrome بإصدار حديث.";
+    return;
+  }
+
+  try {
+    const folder = await window.showDirectoryPicker();
+
+    selectedFiles = [];
+
+    async function scan(directory) {
+      for await (const entry of directory.values()) {
+        if (entry.kind === "file") {
+          if (/\.(jpg|jpeg|png|webp|heic)$/i.test(entry.name)) {
+            selectedFiles.push(await entry.getFile());
+          }
+        }
+
+        if (entry.kind === "directory") {
+          await scan(entry);
+        }
+      }
+    }
+
+    await scan(folder);
+
+    const totalSize = selectedFiles.reduce(
+      (sum, file) => sum + file.size, 0
+    );
+
+    statusBox.classList.remove("hidden");
+    statusBox.innerHTML =
+      "تم العثور على <b>" + selectedFiles.length +
+      "</b> صورة<br>الحجم الإجمالي: " +
+      (totalSize / 1024 / 1024).toFixed(2) + " MB";
+
+    send.classList.remove("hidden");
+
+  } catch (error) {
+    statusBox.classList.remove("hidden");
+    statusBox.textContent =
+      "لم يتم اختيار مجلد أو لم تمنح الصلاحية.";
+  }
+};
+
+send.onclick = () => {
+  statusBox.textContent =
+    "تمت الموافقة التجريبية. لم يتم رفع الصور بعد.";
+};
+</script>
+
+</body>
+</html>
